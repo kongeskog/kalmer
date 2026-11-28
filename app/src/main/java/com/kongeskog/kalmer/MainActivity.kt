@@ -1,5 +1,7 @@
 package com.kongeskog.kalmer
 
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -211,10 +213,12 @@ private fun rememberMinute(resumed: Boolean) = produceState(System.currentTimeMi
 @Composable
 fun Wallpaper(name: String, modifier: Modifier = Modifier, offline: Boolean = false, style: Int = Store.settings.homeStyle) {
     val context = LocalContext.current
+    // The side is part of the asset name (A_Text_Left.svg), not a label: it stays English.
+    val sides = listOf("Left", "Center", "Right")
     val bitmap = remember(name, offline, style) {
         if (name.isEmpty()) null else {
             // Each wallpaper is cut once per home style. The older ones (A to F) have a single cut for all three button styles.
-            val side = listOf("Left", "Center", "Right")[styleSide(style)]
+            val side = sides[styleSide(style)]
             val file = if (!styleButtons(style)) "${name}_Text_$side" else {
                 val cuts = context.assets.list("wallpapers").orEmpty()
                 if ("${name}_Buttons_$side.svg" in cuts) "${name}_Buttons_$side" else "${name}_Buttons"
@@ -324,7 +328,7 @@ private fun HomeScreen(resumed: Boolean, open: (String) -> Unit) {
 
         val temperature = Weather.temperature
         if (s.weather && temperature != null) line(212) { place -> Row(
-            place.height(64.px).tap { open(WEATHER_APP) },
+            place.height(64.px).tap { open(s.target("weather").ifEmpty { WEATHER_APP }) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicText("$temperature°", style = text(32))
@@ -423,7 +427,7 @@ private fun MinimalPlayer(place: Modifier, side: Int, open: (String) -> Unit) {
         }
         Spacer(Modifier.width(8.px))
         BasicText(
-            Media.title.ifBlank { Media.artist }.ifBlank { "Music" },
+            Media.title.ifBlank { Media.artist }.ifBlank { stringResource(R.string.k_music) },
             (if (side == 1) Modifier.widthIn(max = 148.px) else Modifier.width(148.px))
                 .height(64.px).wrapContentHeight().tap { Media.controller?.packageName?.let(open) },
             style = text(24), maxLines = 1, overflow = TextOverflow.Ellipsis,

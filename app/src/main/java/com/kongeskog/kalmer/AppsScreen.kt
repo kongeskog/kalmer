@@ -1,5 +1,7 @@
 package com.kongeskog.kalmer
 
+import androidx.compose.ui.res.stringResource
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -60,7 +62,7 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
     val searching = query.isNotBlank()
     val apps = if (searching) Apps.search(query) else Apps.visible()
     val quickCount = if (searching) 0 else Apps.quick().size
-    // "Auto-open app": a single search result opens by itself.
+    // stringResource(R.string.k_auto_open_app): a single search result opens by itself.
     LaunchedEffect(query, apps.size) {
         if (s.autoOpenApp && searching && apps.size == 1) {
             val only = apps[0].pkg
@@ -82,7 +84,7 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
                     }
                     Spacer(Modifier.width(15.px))
                     Box(Modifier.weight(1f)) {
-                        if (query.isEmpty()) BasicText("Search", style = text(30))
+                        if (query.isEmpty()) BasicText(stringResource(R.string.k_search), style = text(30))
                         BasicTextField(query, { query = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), textStyle = text(30), singleLine = true)
                     }
                     // Kalm's clear button: a filled circle with a white cross, shown once something is typed.
@@ -95,7 +97,7 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
                     }
                 } else {
                     IconButton(Modifier.offset(6.px, 59.px), pop, BackArrow)
-                    BasicText("App List", Modifier.offset(74.px, 70.px), style = Title)
+                    BasicText(stringResource(R.string.k_app_list), Modifier.offset(74.px, 70.px), style = Title)
                 }
                 if (s.bell && s.inbox) Box(Modifier.offset(348.px, 59.px)) {
                     IconButton(onClick = { push(Page.Inbox) }, draw = if (Inbox.shown().isNotEmpty()) BellWithDot else Bell)
@@ -107,8 +109,8 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
             // The app list's header rule is 3px; the settings pages' is 2px.
             Box(Modifier.fillMaxWidth().height(3.px).background(Color.Black))
             if (apps.isEmpty()) Message(
-                if (query.isBlank()) "No apps available" else "No search results",
-                if (query.isBlank()) "Unhide your apps or install some new ones" else "Try searching for the first few letters of the app name",
+                if (query.isBlank()) stringResource(R.string.k_no_apps_available) else stringResource(R.string.k_no_search_results),
+                if (query.isBlank()) stringResource(R.string.k_unhide_your_apps_or_install_some_new_ones) else stringResource(R.string.k_try_searching_for_the_first_few_letters_of_the_app_n),
             )
             else ScrollColumn(bar = s.scrollBar) {
                 // No item keys: with keys the list would follow the top row when a pin reorders it.
@@ -117,7 +119,7 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
                 val lastPinned = quickCount - 1
                 if (!searching && s.quickMostUsed && quickCount == 0) item {
                     BasicText(
-                        "Your device will learn up to 5 most used apps and list them here",
+                        stringResource(R.string.k_your_device_will_learn_up_to_5_most_used_apps_and_li),
                         Modifier.padding(horizontal = 21.px, vertical = 16.px), style = Small,
                     )
                 }
@@ -142,25 +144,25 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
             Sheet({ chosen = null }) {
                 SheetTitle(Apps.name(pkg))
                 val pinned = pkg in s.pinned
-                SheetButton(if (pinned) "Unpin" else "Pin", icon = Pin) {
+                SheetButton(if (pinned) stringResource(R.string.k_unpin) else stringResource(R.string.k_pin), icon = Pin) {
                     Store.update { it.copy(pinned = if (pinned) it.pinned - pkg else it.pinned + pkg) }
                     chosen = null
                 }
-                SheetButton("Rename", icon = Pencil) { chosen = null; push(Page.Rename(pkg)) }
-                SheetButton("Hide", icon = Eye) {
+                SheetButton(stringResource(R.string.k_rename), icon = Pencil) { chosen = null; push(Page.Rename(pkg)) }
+                SheetButton(stringResource(R.string.k_hide), icon = Eye) {
                     Store.update { it.copy(hidden = it.hidden + pkg) }
                     chosen = null
                 }
-                SheetButton("Cancel", filled = true) { chosen = null }
+                SheetButton(stringResource(R.string.k_cancel), filled = true) { chosen = null }
             }
         }
         if (quickSheet) Sheet({ quickSheet = false }) {
-            // Kalm's "Quick access area" sheet: title with a close button, then two radio rows.
+            // Kalm's stringResource(R.string.k_quick_access_area) sheet: title with a close button, then two radio rows.
             Box(Modifier.fillMaxWidth().height(85.px)) {
-                BasicText("Quick access area", Modifier.offset(16.px, 29.px), style = Title)
+                BasicText(stringResource(R.string.k_quick_access_area), Modifier.offset(16.px, 29.px), style = Title)
                 IconButton(Modifier.offset(414.px, 18.px), { quickSheet = false }, Cross)
             }
-            for ((label, most) in listOf("Pinned apps" to false, "Most used apps" to true)) Row(
+            for ((label, most) in listOf(stringResource(R.string.k_pinned_apps) to false, stringResource(R.string.k_most_used_apps) to true)) Row(
                 Modifier.fillMaxWidth().height(64.px).padding(horizontal = 16.px).tap {
                     Store.update { it.copy(quickMostUsed = most) }
                     quickSheet = false
@@ -174,10 +176,10 @@ fun AppsScreen(push: (Page) -> Unit, pop: () -> Unit) {
         }
         if (menu) Sheet({ menu = false }) {
             Spacer(Modifier.height(33.px))
-            SheetButton("Quick access area") { menu = false; quickSheet = true }
-            SheetButton("Manage app list") { menu = false; push(Page.ManageApps) }
-            SheetButton("Home Screen Settings") { menu = false; push(Page.Settings) }
-            SheetButton("Cancel", filled = true) { menu = false }
+            SheetButton(stringResource(R.string.k_quick_access_area)) { menu = false; quickSheet = true }
+            SheetButton(stringResource(R.string.k_manage_app_list)) { menu = false; push(Page.ManageApps) }
+            SheetButton(stringResource(R.string.k_home_screen_settings)) { menu = false; push(Page.Settings) }
+            SheetButton(stringResource(R.string.k_cancel), filled = true) { menu = false }
         }
     }
 }
@@ -194,10 +196,11 @@ fun Message(title: String, body: String) = Column(
     BasicText(body, style = Body.copy(textAlign = TextAlign.Center))
 }
 
+@Composable
 private fun ago(time: Long): String {
     val minutes = (System.currentTimeMillis() - time) / 60_000
     return when {
-        minutes < 1 -> "Now"
+        minutes < 1 -> stringResource(R.string.k_now)
         minutes < 60 -> "$minutes min. ago"
         minutes < 24 * 60 -> "${minutes / 60} h ago"
         else -> "${minutes / (24 * 60)} d ago"
@@ -224,17 +227,17 @@ private fun NotificationIcon(pkg: String, resId: Int) {
     if (bitmap != null) androidx.compose.foundation.Image(bitmap, null, Modifier.size(32.px))
 }
 
-/** Kalm's inbox: one row per app with its count, expanding to that app's notifications; "Clear all" pinned to the bottom. */
+/** Kalm's inbox: one row per app with its count, expanding to that app's notifications; stringResource(R.string.k_clear_all) pinned to the bottom. */
 @Composable
 fun InboxScreen(push: (Page) -> Unit, pop: () -> Unit) {
     val context = LocalContext.current
     val groups = Inbox.shown().groupBy { it.pkg }.toList()
     var open by remember { mutableStateOf(emptySet<String>()) }
     val time = text(20)
-    Screen("Notification Inbox", pop, action = { IconButton(onClick = { push(Page.Notifications) }, draw = Gear) }) {
+    Screen(stringResource(R.string.k_notification_inbox), pop, action = { IconButton(onClick = { push(Page.Notifications) }, draw = Gear) }) {
         when {
-            !Store.settings.inbox -> Message("No new notifications", "Enable the Notification Inbox to capture app notifications and view them here")
-            groups.isEmpty() -> Message("No new notifications", "When you receive notifications, we’ll list them here")
+            !Store.settings.inbox -> Message(stringResource(R.string.k_no_new_notifications), stringResource(R.string.k_enable_the_notification_inbox_to_capture_app_notific))
+            groups.isEmpty() -> Message(stringResource(R.string.k_no_new_notifications), stringResource(R.string.k_when_you_receive_notifications_we_ll_list_them_here))
             else -> Box(Modifier.fillMaxSize()) {
                 ScrollColumn(Modifier.padding(bottom = 96.px)) {
                     for ((pkg, entries) in groups) {
@@ -267,7 +270,7 @@ fun InboxScreen(push: (Page) -> Unit, pop: () -> Unit) {
                     Modifier.align(Alignment.BottomCenter).padding(start = 16.px, end = 16.px, bottom = 16.px).fillMaxWidth().height(64.px)
                         .border(3.px, Color.Black, RoundedCornerShape(10.px)).tap { Inbox.clearAll() },
                     contentAlignment = Alignment.Center,
-                ) { BasicText("Clear all", style = text(28, FontWeight.Black)) }
+                ) { BasicText(stringResource(R.string.k_clear_all), style = text(28, FontWeight.Black)) }
             }
         }
     }
@@ -277,16 +280,17 @@ fun InboxScreen(push: (Page) -> Unit, pop: () -> Unit) {
 fun RenameScreen(pkg: String, pop: () -> Unit) {
     val context = LocalContext.current
     var name by remember { mutableStateOf(Apps.name(pkg)) }
+    val renamed = stringResource(R.string.k_app_renamed)
     val save = {
         val trimmed = name.trim()
         val original = Apps.all.firstOrNull { it.pkg == pkg }?.systemLabel
         Store.update { it.copy(names = if (trimmed.isEmpty() || trimmed == original) it.names - pkg else it.names + (pkg to trimmed)) }
-        Toast.makeText(context, "App renamed", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, renamed, Toast.LENGTH_SHORT).show()
         pop()
     }
-    Screen("Rename ${Apps.name(pkg)}", pop, action = { HeaderButton("Save", save) }) {
+    Screen(stringResource(R.string.k_rename_app, name), pop, action = { HeaderButton(stringResource(R.string.k_save), save) }) {
         Column(Modifier.padding(21.px)) {
-            BasicText("App name", style = Small)
+            BasicText(stringResource(R.string.k_app_name), style = Small)
             Spacer(Modifier.height(8.px))
             Box(
                 Modifier.fillMaxWidth().height(75.px).border(3.px, Color.Black, RoundedCornerShape(10.px)).padding(horizontal = 16.px),

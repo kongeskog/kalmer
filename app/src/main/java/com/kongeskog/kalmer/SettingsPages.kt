@@ -1,5 +1,7 @@
 package com.kongeskog.kalmer
 
+import androidx.compose.ui.res.stringResource
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -32,12 +34,36 @@ private fun listenerEnabled(context: Context): Boolean {
     return ComponentName(context, NotifListener::class.java).flattenToString() in enabled.split(":")
 }
 
-private val HOME_ITEMS = SLOTS.mapIndexed { i, key -> "Item ${i + 1}" to key }
-private val TILE_ORDERS = listOf("A-Z" to SORT_AZ, "Most recent" to SORT_RECENT, "Most used" to SORT_USED, "Custom" to SORT_CUSTOM)
-private val GESTURES = listOf("Swipe Up" to "up", "Swipe Down" to "down", "Swipe Left" to "left", "Swipe Right" to "right", "Long Press" to "long")
+@Composable
+private fun homeItems() = SLOTS.mapIndexed { i, key -> stringResource(R.string.k_item, i + 1) to key }
+
+@Composable
+private fun tileOrders() = listOf(
+    "A-Z" to SORT_AZ,
+    stringResource(R.string.k_most_recent) to SORT_RECENT,
+    stringResource(R.string.k_most_used) to SORT_USED,
+    stringResource(R.string.k_custom) to SORT_CUSTOM,
+)
+
+@Composable
+private fun gestures() = listOf(
+    stringResource(R.string.k_swipe_up) to "up",
+    stringResource(R.string.k_swipe_down) to "down",
+    stringResource(R.string.k_swipe_left) to "left",
+    stringResource(R.string.k_swipe_right) to "right",
+    stringResource(R.string.k_long_press) to "long",
+)
+
 // Left and right turn the pages there, so only these two are free.
-private val TILE_GESTURES = listOf("Swipe Up" to "tileUp", "Swipe Down" to "tileDown")
-private val TAPS = listOf("Time" to "clock", "Date" to "date")
+@Composable
+private fun tileGestures() = listOf(stringResource(R.string.k_swipe_up) to "tileUp", stringResource(R.string.k_swipe_down) to "tileDown")
+
+@Composable
+private fun taps() = listOf(
+    stringResource(R.string.k_weather) to "weather",
+    stringResource(R.string.k_time) to "clock",
+    stringResource(R.string.k_date) to "date",
+)
 
 @Composable
 fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () -> Unit, askPhone: () -> Unit) {
@@ -45,105 +71,108 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
     val s = Store.settings
     val system: (String) -> Unit = { context.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     /** A page of rows that each choose what something opens. */
+    /** A target's app; the weather row falls back to Mudita's Weather app, as the home screen does. */
+    fun shown(key: String) = s.target(key).ifEmpty { if (key == "weather") WEATHER_APP else "" }
     @Composable
     fun targets(title: String, rows: List<Pair<String, String>>) = Screen(title, pop) {
-        for ((label, key) in rows) NavRow(label, Apps.targetLabel(s.target(key))) { push(Page.Pick(label, key)) }
+        for ((label, key) in rows) NavRow(label, Apps.targetLabel(shown(key))) { push(Page.Pick(label, key)) }
     }
     when (page) {
-        Page.Settings -> Screen("Home Screen Settings", pop) {
-            NavRow("Customize Layout") { push(Page.Layout) }
-            NavRow("Appearance") { push(Page.Appearance) }
-            NavRow("Interaction Settings") { push(Page.Interaction) }
-            NavRow("Notification Settings") { push(Page.Notifications) }
-            NavRow("Permissions") { push(Page.Permissions) }
+        Page.Settings -> Screen(stringResource(R.string.k_home_screen_settings), pop) {
+            NavRow(stringResource(R.string.k_customize_layout)) { push(Page.Layout) }
+            NavRow(stringResource(R.string.k_appearance)) { push(Page.Appearance) }
+            NavRow(stringResource(R.string.k_interaction_settings)) { push(Page.Interaction) }
+            NavRow(stringResource(R.string.k_notification_settings)) { push(Page.Notifications) }
+            NavRow(stringResource(R.string.k_permissions)) { push(Page.Permissions) }
         }
 
-        Page.Layout -> Screen("Customize Layout", pop) {
-            NavRow("Home Style") { push(Page.HomeStyle) }
-            NavRow("Home Screen Items") { push(Page.HomeItems) }
-            NavRow("Home Screen Widgets") { push(Page.Widgets) }
-            NavRow("App List View") { push(Page.AppListView) }
+        Page.Layout -> Screen(stringResource(R.string.k_customize_layout), pop) {
+            NavRow(stringResource(R.string.k_home_style)) { push(Page.HomeStyle) }
+            NavRow(stringResource(R.string.k_home_screen_items)) { push(Page.HomeItems) }
+            NavRow(stringResource(R.string.k_home_screen_widgets)) { push(Page.Widgets) }
+            NavRow(stringResource(R.string.k_app_list_view)) { push(Page.AppListView) }
         }
-        Page.HomeItems -> targets("Home Screen Items", HOME_ITEMS)
-        Page.Widgets -> Screen("Home Screen Widgets", pop) {
-            SwitchRow("Weather", checked = s.weather) { on -> Store.update { it.copy(weather = on) } }
-            SwitchRow("Music Player", "Appears when you play music", s.music) { on -> Store.update { it.copy(music = on) } }
+        Page.HomeItems -> targets(stringResource(R.string.k_home_screen_items), homeItems())
+        Page.Widgets -> Screen(stringResource(R.string.k_home_screen_widgets), pop) {
+            SwitchRow(stringResource(R.string.k_weather), checked = s.weather) { on -> Store.update { it.copy(weather = on) } }
+            SwitchRow(stringResource(R.string.k_music_player), stringResource(R.string.k_appears_when_you_play_music), s.music) { on -> Store.update { it.copy(music = on) } }
             if (s.music) {
-                SectionHeader("Player Style")
-                RadioRow("Minimal", s.musicStyle == MUSIC_MINIMAL) { Store.update { it.copy(musicStyle = MUSIC_MINIMAL) } }
-                RadioRow("Kalm", s.musicStyle == MUSIC_KALM) { Store.update { it.copy(musicStyle = MUSIC_KALM) } }
+                SectionHeader(stringResource(R.string.k_player_style))
+                RadioRow(stringResource(R.string.k_minimal), s.musicStyle == MUSIC_MINIMAL) { Store.update { it.copy(musicStyle = MUSIC_MINIMAL) } }
+                RadioRow(stringResource(R.string.k_kalm), s.musicStyle == MUSIC_KALM) { Store.update { it.copy(musicStyle = MUSIC_KALM) } }
             }
         }
-        Page.AppListView -> Screen("App List View", pop) {
-            SectionHeader("Layout")
-            RadioRow("List", s.appsLayout == LAYOUT_LIST) { Store.update { it.copy(appsLayout = LAYOUT_LIST) } }
-            RadioRow("Tiles", s.appsLayout == LAYOUT_TILES) { Store.update { it.copy(appsLayout = LAYOUT_TILES) } }
+        Page.AppListView -> Screen(stringResource(R.string.k_app_list_view), pop) {
+            SectionHeader(stringResource(R.string.k_layout))
+            RadioRow(stringResource(R.string.k_list), s.appsLayout == LAYOUT_LIST) { Store.update { it.copy(appsLayout = LAYOUT_LIST) } }
+            RadioRow(stringResource(R.string.k_tiles), s.appsLayout == LAYOUT_TILES) { Store.update { it.copy(appsLayout = LAYOUT_TILES) } }
             // Both stay reachable whichever layout is on: each keeps its own settings.
-            NavRow("List Options") { push(Page.ListOptions) }
-            NavRow("Tile Options") { push(Page.TileOptions) }
+            NavRow(stringResource(R.string.k_list_options)) { push(Page.ListOptions) }
+            NavRow(stringResource(R.string.k_tile_options)) { push(Page.TileOptions) }
             // The tiles have no overflow menu, so hidden apps are managed from here too.
-            NavRow("Manage app list") { push(Page.ManageApps) }
+            NavRow(stringResource(R.string.k_manage_app_list)) { push(Page.ManageApps) }
         }
-        Page.TileOptions -> Screen("Tile Options", pop) {
-            SwitchRow("App Names", checked = s.tileNames) { on -> Store.update { it.copy(tileNames = on) } }
-            NavRow("Order", TILE_ORDERS.firstOrNull { it.second == s.tileSort }?.first) { push(Page.TileOrder) }
+        Page.TileOptions -> Screen(stringResource(R.string.k_tile_options), pop) {
+            SwitchRow(stringResource(R.string.k_app_names), checked = s.tileNames) { on -> Store.update { it.copy(tileNames = on) } }
+            val orders = tileOrders()
+            NavRow(stringResource(R.string.k_order), orders.firstOrNull { it.second == s.tileSort }?.first) { push(Page.TileOrder) }
         }
-        Page.TileOrder -> Screen("Order", pop) {
-            for ((label, sort) in TILE_ORDERS) RadioRow(label, s.tileSort == sort) { Store.update { it.copy(tileSort = sort) } }
+        Page.TileOrder -> Screen(stringResource(R.string.k_order), pop) {
+            for ((label, sort) in tileOrders()) RadioRow(label, s.tileSort == sort) { Store.update { it.copy(tileSort = sort) } }
         }
-        Page.ListOptions -> Screen("List Options", pop) {
-            SwitchRow("Search Bar", checked = s.searchBar) { on -> Store.update { it.copy(searchBar = on) } }
-            SwitchRow("Notification shortcut", checked = s.bell) { on -> Store.update { it.copy(bell = on) } }
-            SwitchRow("Scroll Bar", checked = s.scrollBar) { on -> Store.update { it.copy(scrollBar = on) } }
+        Page.ListOptions -> Screen(stringResource(R.string.k_list_options), pop) {
+            SwitchRow(stringResource(R.string.k_search_bar), checked = s.searchBar) { on -> Store.update { it.copy(searchBar = on) } }
+            SwitchRow(stringResource(R.string.k_notification_shortcut), checked = s.bell) { on -> Store.update { it.copy(bell = on) } }
+            SwitchRow(stringResource(R.string.k_scroll_bar), checked = s.scrollBar) { on -> Store.update { it.copy(scrollBar = on) } }
         }
 
-        Page.Appearance -> Screen("Appearance", pop) {
-            NavRow("Wallpaper") { push(Page.Wallpaper) }
-            SwitchRow("Offline+ Wallpaper", "Night version while Offline+ is on", s.offlineWallpaper) { on -> Store.update { it.copy(offlineWallpaper = on) } }
+        Page.Appearance -> Screen(stringResource(R.string.k_appearance), pop) {
+            NavRow(stringResource(R.string.k_wallpaper)) { push(Page.Wallpaper) }
+            SwitchRow(stringResource(R.string.k_offline_wallpaper), stringResource(R.string.k_night_version_while_offline_is_on), s.offlineWallpaper) { on -> Store.update { it.copy(offlineWallpaper = on) } }
         }
         Page.Wallpaper -> WallpaperPage(pop)
         Page.HomeStyle -> HomeStylePage(pop)
 
-        Page.Interaction -> Screen("Interaction Settings", pop) {
-            NavRow("Home Screen Gestures") { push(Page.Gestures) }
-            NavRow("App Tiles Gestures") { push(Page.TileGestures) }
-            NavRow("Search Behavior") { push(Page.SearchBehavior) }
-            NavRow("Tap Actions") { push(Page.TapActions) }
+        Page.Interaction -> Screen(stringResource(R.string.k_interaction_settings), pop) {
+            NavRow(stringResource(R.string.k_home_screen_gestures)) { push(Page.Gestures) }
+            NavRow(stringResource(R.string.k_app_tiles_gestures)) { push(Page.TileGestures) }
+            NavRow(stringResource(R.string.k_search_behavior)) { push(Page.SearchBehavior) }
+            NavRow(stringResource(R.string.k_tap_actions)) { push(Page.TapActions) }
         }
-        Page.SearchBehavior -> Screen("Search Behavior", pop) {
-            SwitchRow("Auto-open keyboard", checked = s.autoKeyboard) { on -> Store.update { it.copy(autoKeyboard = on) } }
-            SwitchRow("Auto-open app", "When it’s the only search result", s.autoOpenApp, bold = true) { on -> Store.update { it.copy(autoOpenApp = on) } }
+        Page.SearchBehavior -> Screen(stringResource(R.string.k_search_behavior), pop) {
+            SwitchRow(stringResource(R.string.k_auto_open_keyboard), checked = s.autoKeyboard) { on -> Store.update { it.copy(autoKeyboard = on) } }
+            SwitchRow(stringResource(R.string.k_auto_open_app), stringResource(R.string.k_when_it_s_the_only_search_result), s.autoOpenApp, bold = true) { on -> Store.update { it.copy(autoOpenApp = on) } }
         }
-        Page.Gestures -> targets("Home Screen Gestures", GESTURES)
-        Page.TileGestures -> targets("App Tiles Gestures", TILE_GESTURES)
-        Page.TapActions -> targets("Tap Actions", TAPS)
+        Page.Gestures -> targets(stringResource(R.string.k_home_screen_gestures), gestures())
+        Page.TileGestures -> targets(stringResource(R.string.k_app_tiles_gestures), tileGestures())
+        Page.TapActions -> targets(stringResource(R.string.k_tap_actions), taps())
         is Page.Pick -> Screen(page.title, pop) {
-            val selected = s.target(page.key)
+            val selected = shown(page.key)
             ScrollColumn {
-                item { RadioRow("None", selected.isEmpty()) { Store.setTarget(page.key, "") } }
-                item { SectionHeader("Use to open") }
+                item { RadioRow(stringResource(R.string.k_none), selected.isEmpty()) { Store.setTarget(page.key, "") } }
+                item { SectionHeader(stringResource(R.string.k_use_to_open)) }
                 items(listOf(OPEN_APPS, OPEN_INBOX, OPEN_SETTINGS)) { target ->
                     RadioRow(Apps.targetLabel(target), target == selected) { Store.setTarget(page.key, target) }
                 }
-                item { SectionHeader("Use to open app") }
+                item { SectionHeader(stringResource(R.string.k_use_to_open_app)) }
                 items(Apps.sorted(), key = { it.pkg }) { app ->
                     RadioRow(Apps.name(app.pkg), app.pkg == selected) { Store.setTarget(page.key, app.pkg) }
                 }
             }
         }
 
-        Page.Notifications -> Screen("Notification Settings", pop) {
-            SwitchRow("Enable Inbox", checked = s.inbox) { on -> Store.update { it.copy(inbox = on) } }
-            NavRow("Notification Badges") { push(Page.Badges) }
-            NavRow("Manage Notifications") { push(Page.InboxApps) }
-            NavRow("Notification Sounds") { push(Page.SoundApps) }
+        Page.Notifications -> Screen(stringResource(R.string.k_notification_settings), pop) {
+            SwitchRow(stringResource(R.string.k_enable_inbox), checked = s.inbox) { on -> Store.update { it.copy(inbox = on) } }
+            NavRow(stringResource(R.string.k_notification_badges)) { push(Page.Badges) }
+            NavRow(stringResource(R.string.k_manage_notifications)) { push(Page.InboxApps) }
+            NavRow(stringResource(R.string.k_notification_sounds)) { push(Page.SoundApps) }
         }
-        Page.Badges -> Screen("Notification Badges", pop) {
-            RadioRow("None", s.badges == 0) { Store.update { it.copy(badges = 0) } }
-            RadioRow("Dots", s.badges == 1, trailing = { Badge(1, 1) }) { Store.update { it.copy(badges = 1) } }
-            RadioRow("Dots with numbers", s.badges == 2, trailing = { Badge(1, 2) }) { Store.update { it.copy(badges = 2) } }
+        Page.Badges -> Screen(stringResource(R.string.k_notification_badges), pop) {
+            RadioRow(stringResource(R.string.k_none), s.badges == 0) { Store.update { it.copy(badges = 0) } }
+            RadioRow(stringResource(R.string.k_dots), s.badges == 1, trailing = { Badge(1, 1) }) { Store.update { it.copy(badges = 1) } }
+            RadioRow(stringResource(R.string.k_dots_with_numbers), s.badges == 2, trailing = { Badge(1, 2) }) { Store.update { it.copy(badges = 2) } }
         }
-        Page.InboxApps -> Screen("Manage Notifications", pop) {
+        Page.InboxApps -> Screen(stringResource(R.string.k_manage_notifications), pop) {
             ScrollColumn {
                 items(Apps.sorted(), key = { it.pkg }) { app ->
                     SwitchRow(Apps.name(app.pkg), checked = app.pkg !in s.inboxOff) { on ->
@@ -152,7 +181,7 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
                 }
             }
         }
-        Page.SoundApps -> Screen("Notification Sounds", pop) {
+        Page.SoundApps -> Screen(stringResource(R.string.k_notification_sounds), pop) {
             ScrollColumn {
                 items(Apps.sorted(), key = { it.pkg }) { app ->
                     SwitchRow(Apps.homeLabel(app.pkg), checked = app.pkg in s.loud) { on ->
@@ -162,7 +191,7 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
             }
         }
 
-        Page.ManageApps -> Screen("Manage Apps", pop) {
+        Page.ManageApps -> Screen(stringResource(R.string.k_manage_apps), pop) {
             ScrollColumn {
                 items(Apps.listed(), key = { it.pkg }) { app ->
                     SwitchRow(Apps.name(app.pkg), checked = app.pkg !in s.hidden) { on ->
@@ -172,17 +201,17 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
             }
         }
 
-        Page.Permissions -> Screen("Permissions", pop) {
+        Page.Permissions -> Screen(stringResource(R.string.k_permissions), pop) {
             val listener = remember(resumeCount) { listenerEnabled(context) }
             val phone = remember(resumeCount) { Counts.hasPhoneAccess(context) }
             val home = remember(resumeCount) { isDefaultHome(context) }
-            SwitchRow("Notification access", "Reads and controls notifications", listener) {
+            SwitchRow(stringResource(R.string.k_notification_access), stringResource(R.string.k_reads_and_controls_notifications), listener) {
                 system(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             }
-            SwitchRow("Calls and SMS", "Counts missed calls and SMS", phone) {
+            SwitchRow(stringResource(R.string.k_calls_and_sms), stringResource(R.string.k_counts_missed_calls_and_sms), phone) {
                 if (phone) system(SystemSettings.ACTION_MANAGE_APPLICATIONS_SETTINGS) else askPhone()
             }
-            SwitchRow("Default launcher", "Sets this as your Home Screen", home) {
+            SwitchRow(stringResource(R.string.k_default_launcher), stringResource(R.string.k_sets_this_as_your_home_screen), home) {
                 system(SystemSettings.ACTION_HOME_SETTINGS)
             }
         }
@@ -193,12 +222,12 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
 
 /**
  * Kalm's picker page, shared by the wallpapers and the home styles: a framed miniature of the home screen with
- * previous and next buttons and "12 / 13" between them. "Set" appears once something other than [saved] is showing.
+ * previous and next buttons and "12 / 13" between them. stringResource(R.string.k_set) appears once something other than [saved] is showing.
  */
 @Composable
 private fun PickerPage(title: String, count: Int, saved: Int, pop: () -> Unit, set: (Int) -> Unit, preview: @Composable (Int) -> Unit) {
     var index by remember { mutableIntStateOf(saved.coerceIn(0, count - 1)) }
-    Screen(title, pop, action = if (index != saved) ({ HeaderButton("Set") { set(index) } }) else null) {
+    Screen(title, pop, action = if (index != saved) ({ HeaderButton(stringResource(R.string.k_set)) { set(index) } }) else null) {
         Box(Modifier.fillMaxSize()) {
             val frame = RoundedCornerShape(12.px)
             // Positions are from the top of the screen in Kalm; this box starts under the 135px header.
@@ -234,15 +263,16 @@ private fun MiniHome(wallpaper: String, style: Int) = Box(Modifier.fillMaxSize()
         for (x in listOf(14, 147)) for (y in listOf(332, 403)) {
             Box(Modifier.offset(x.px, y.px).size(126.px, 64.px).background(Color.White, shape).border(2.px, Color.Black, shape))
         }
-    } else listOf("Phone", "SMS", "Shortcut", "Apps").forEachIndexed { i, label -> line(label, 311 + 39 * i, 17) }
+    } else listOf(stringResource(R.string.k_phone), "SMS", stringResource(R.string.k_shortcut), stringResource(R.string.k_apps)).forEachIndexed { i, label -> line(label, 311 + 39 * i, 17) }
 }
 
 @Composable
 private fun WallpaperPage(pop: () -> Unit) {
     val context = LocalContext.current
-    PickerPage("Wallpaper", WALLPAPERS.size, WALLPAPERS.indexOf(Store.settings.wallpaper), pop, { index ->
+    val set = stringResource(R.string.k_wallpaper_set)
+    PickerPage(stringResource(R.string.k_wallpaper), WALLPAPERS.size, WALLPAPERS.indexOf(Store.settings.wallpaper), pop, { index ->
         Store.update { it.copy(wallpaper = WALLPAPERS[index]) }
-        Toast.makeText(context, "Wallpaper set", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, set, Toast.LENGTH_SHORT).show()
     }) { index -> MiniHome(WALLPAPERS[index], Store.settings.homeStyle) }
 }
 
@@ -250,8 +280,9 @@ private fun WallpaperPage(pop: () -> Unit) {
 @Composable
 private fun HomeStylePage(pop: () -> Unit) {
     val context = LocalContext.current
-    PickerPage("Home Style", HOME_STYLES, Store.settings.homeStyle, pop, { index ->
+    val set = stringResource(R.string.k_home_style_set)
+    PickerPage(stringResource(R.string.k_home_style), HOME_STYLES, Store.settings.homeStyle, pop, { index ->
         Store.update { it.copy(homeStyle = index) }
-        Toast.makeText(context, "Home style set", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, set, Toast.LENGTH_SHORT).show()
     }) { index -> MiniHome(Store.settings.wallpaper, index) }
 }

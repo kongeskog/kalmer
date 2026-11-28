@@ -1,5 +1,7 @@
 package com.kongeskog.kalmer
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollConfiguration
@@ -146,7 +148,7 @@ val AppsGrid: DrawScope.() -> Unit = {
         drawRoundRect(Color.Black, Offset(x, y), Size(13f, 13f), CornerRadius(4f), Stroke(2.5f))
     }
 }
-/** Two arrows passing each other, for "Reorder". */
+/** Two arrows passing each other, for stringResource(R.string.k_reorder). */
 val Swap: DrawScope.() -> Unit = {
     line(5f, 12f, 31f, 12f); line(31f, 12f, 24f, 5f); line(31f, 12f, 24f, 19f)
     line(5f, 24f, 31f, 24f); line(5f, 24f, 12f, 17f); line(5f, 24f, 12f, 31f)
@@ -254,7 +256,7 @@ fun Screen(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? 
     }
 }
 
-/** A text button for the right side of a header, such as "Save". */
+/** A text button for the right side of a header, such as stringResource(R.string.k_save). */
 @Composable
 fun HeaderButton(label: String, onClick: () -> Unit) =
     BasicText(label, Modifier.tap(onClick).padding(horizontal = 9.px, vertical = 12.px), style = text(28, FontWeight.Black))
@@ -350,7 +352,7 @@ fun RadioRow(label: String, selected: Boolean, trailing: (@Composable () -> Unit
     trailing?.invoke()
 }
 
-/** Kalm's small capitals heading between groups of radio rows, such as "USE TO OPEN". */
+/** Kalm's small capitals heading between groups of radio rows, such as stringResource(R.string.k_use_to_open). */
 @Composable
 fun SectionHeader(label: String) = Column {
     Box(Modifier.fillMaxWidth().height(92.px).padding(start = 21.px, bottom = 21.px), contentAlignment = Alignment.BottomStart) {
@@ -386,7 +388,7 @@ fun SheetTitle(title: String) = Box(Modifier.fillMaxWidth().height(118.px).paddi
     BasicText(title, style = Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** A full-width sheet button, 63px tall on an 85px pitch. Kalm fills the last one, "Cancel". */
+/** A full-width sheet button, 63px tall on an 85px pitch. Kalm fills the last one, stringResource(R.string.k_cancel). */
 @Composable
 fun SheetButton(label: String, filled: Boolean = false, last: Boolean = filled, icon: (DrawScope.() -> Unit)? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.px)

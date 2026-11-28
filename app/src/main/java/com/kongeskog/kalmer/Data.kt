@@ -1,5 +1,9 @@
 package com.kongeskog.kalmer
 
+import androidx.compose.runtime.Composable
+
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.app.Application
 import android.app.Notification
@@ -287,21 +291,23 @@ object Apps {
     fun search(query: String): List<AppEntry> = shown().filter { name(it.pkg).contains(query.trim(), ignoreCase = true) }
 
     /** The label for a target on the home screen. Kalm calls its fixed items "Phone", "SMS" and "Apps". */
+    @Composable
     fun homeLabel(target: String): String = when (target) {
-        OPEN_APPS -> "Apps"
+        OPEN_APPS -> stringResource(R.string.k_apps)
         OPEN_INBOX -> "Inbox"
         OPEN_SETTINGS -> "Settings"
-        DIAL -> Store.settings.names[DIAL] ?: "Phone"
+        DIAL -> Store.settings.names[DIAL] ?: stringResource(R.string.k_phone)
         SMS -> Store.settings.names[SMS] ?: "SMS"
         else -> name(target)
     }
 
     /** The label for a target in settings. */
+    @Composable
     fun targetLabel(target: String): String = when (target) {
-        "" -> "None"
-        OPEN_APPS -> "App List"
-        OPEN_INBOX -> "Notification Inbox"
-        OPEN_SETTINGS -> "Home Screen Settings"
+        "" -> stringResource(R.string.k_none)
+        OPEN_APPS -> stringResource(R.string.k_app_list)
+        OPEN_INBOX -> stringResource(R.string.k_notification_inbox)
+        OPEN_SETTINGS -> stringResource(R.string.k_home_screen_settings)
         else -> name(target)
     }
 
@@ -525,6 +531,7 @@ object OfflinePlus {
 }
 
 const val WEATHER_APP = "com.mudita.weather"
+const val SKY_APP = "com.wanderwildwood.soramoyo"
 
 /**
  * The temperature and conditions from Mudita's Weather app.
@@ -534,6 +541,12 @@ const val WEATHER_APP = "com.mudita.weather"
  */
 object Weather {
     private val uri = Uri.parse("content://$WEATHER_APP/widget_weather")
+    /**
+     * Sky's lock-screen lines: the first row's lead is the temperature ("4°"). Sky answers only
+     * its own Glance reader (package and certificate), so until Sky allows this app the query
+     * returns nothing and the Mudita widget below is used.
+     */
+    private val sky = Uri.parse("content://$SKY_APP.glance/lines")
     private lateinit var prefs: SharedPreferences
     var temperature by mutableStateOf<Int?>(null)
         private set
@@ -549,11 +562,13 @@ object Weather {
 
     fun observe(context: Context, observer: android.database.ContentObserver) = try {
         context.contentResolver.registerContentObserver(uri, true, observer)
+        context.contentResolver.registerContentObserver(sky, true, observer)
     } catch (e: Exception) {
         // The Weather app isn't installed.
     }
 
     fun refresh(context: Context) {
+        if (readSky(context)) return
         try {
             context.contentResolver.query(uri, null, null, null, null)?.use { c ->
                 if (!c.moveToFirst()) return
@@ -568,6 +583,22 @@ object Weather {
         } catch (e: Exception) {
             // No permission or no Weather app: keep whatever was last known.
         }
+    }
+
+    /** Sky's temperature, when Sky lets this app read it; false leaves the Mudita reading alone. */
+    private fun readSky(context: Context): Boolean = try {
+        var found = false
+        context.contentResolver.query(sky, arrayOf("lead"), null, null, null)?.use { c ->
+            while (c.moveToNext() && !found) {
+                val t = c.getString(0)?.trim()?.removeSuffix("°")?.toIntOrNull() ?: continue
+                temperature = t
+                prefs.edit().putInt("temperature", t).apply()
+                found = true
+            }
+        }
+        found
+    } catch (e: Exception) {
+        false
     }
 }
 
