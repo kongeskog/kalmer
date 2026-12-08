@@ -329,8 +329,12 @@ object Apps {
         } catch (_: Exception) {
             return
         }
-        // Opening an app counts as having seen its notifications.
+        // Opening an app counts as having seen its notifications: drop its inbox rows, and
+        // take its clearable notifications out of the shade too. Messages, for one, marks a
+        // message read without cancelling the notification that announced it, so otherwise
+        // that notification stays on the phone after the message is gone.
         Inbox.clear(pkg)
+        NotifListener.cancelPackage(pkg)
         Usage.opened(pkg)
     }
 }
