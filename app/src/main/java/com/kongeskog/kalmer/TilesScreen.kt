@@ -1,5 +1,7 @@
 package com.kongeskog.kalmer
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -109,7 +111,7 @@ fun TilesScreen(push: (Page) -> Unit, pop: () -> Unit, open: (String) -> Unit) {
             ) { _, amount -> moved += amount }
         }
     ) {
-        if (apps.isEmpty()) Message("No apps available", "Unhide your apps or install some new ones")
+        if (apps.isEmpty()) Message(stringResource(R.string.k_no_apps_available), stringResource(R.string.k_unhide_your_apps_or_install_some_new_ones))
         for (row in 0 until rows) for ((column, centre) in COLUMNS.withIndex()) {
             val app = apps.getOrNull(current * perPage + row * COLUMNS.size + column) ?: continue
             Box(
@@ -156,7 +158,7 @@ fun TilesScreen(push: (Page) -> Unit, pop: () -> Unit, open: (String) -> Unit) {
         }
 
         if (pages > 1 || reorder) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(NAV_HEIGHT.px)) {
-            if (reorder) Box(Modifier.align(Alignment.Center)) { HeaderButton("Done") { reorder = false; picked = null } }
+            if (reorder) Box(Modifier.align(Alignment.Center)) { HeaderButton(stringResource(R.string.k_done)) { reorder = false; picked = null } }
             else if (pages > 1) Canvas(Modifier.align(Alignment.Center).width((pages * 24).px).height(14.px)) {
                 val step = size.width / pages
                 for (i in 0 until pages) {
@@ -169,20 +171,20 @@ fun TilesScreen(push: (Page) -> Unit, pop: () -> Unit, open: (String) -> Unit) {
         chosen?.let { pkg ->
             Sheet({ chosen = null }) {
                 SheetTitle(Apps.name(pkg))
-                // No "Pin": the tiles don't show the pinned apps, and leave the list's pins as they are.
-                SheetButton("Reorder", icon = Swap) {
+                // No stringResource(R.string.k_pin): the tiles don't show the pinned apps, and leave the list's pins as they are.
+                SheetButton(stringResource(R.string.k_reorder), icon = Swap) {
                     // Start from the order on screen, whichever it was, and keep it as the custom one.
                     Store.update { it.copy(tileSort = SORT_CUSTOM, tileOrder = apps.map { app -> app.pkg }) }
                     picked = pkg
                     reorder = true
                     chosen = null
                 }
-                SheetButton("Rename", icon = Pencil) { chosen = null; push(Page.Rename(pkg)) }
-                SheetButton("Hide", icon = Eye) {
+                SheetButton(stringResource(R.string.k_rename), icon = Pencil) { chosen = null; push(Page.Rename(pkg)) }
+                SheetButton(stringResource(R.string.k_hide), icon = Eye) {
                     Store.update { it.copy(hidden = it.hidden + pkg) }
                     chosen = null
                 }
-                SheetButton("Cancel", filled = true) { chosen = null }
+                SheetButton(stringResource(R.string.k_cancel), filled = true) { chosen = null }
             }
         }
     }
