@@ -334,7 +334,7 @@ private fun HomeScreen(resumed: Boolean, open: (String) -> Unit) {
         val temperature = Weather.temperature.takeIf { s.weather }
         val battery = Car.battery.takeIf { s.car }
         if (temperature != null || battery != null) line(212) { place -> Row(place.height(64.px), verticalAlignment = Alignment.CenterVertically) {
-            if (temperature != null) Row(Modifier.height(64.px).tap { open(WEATHER_APP) }, verticalAlignment = Alignment.CenterVertically) {
+            if (temperature != null) Row(Modifier.height(64.px).tap { open(s.target("weather").ifEmpty { WEATHER_APP }) }, verticalAlignment = Alignment.CenterVertically) {
                 BasicText("$temperature°", style = text(32))
                 Spacer(Modifier.width(6.px))
                 Icon(30, draw = weatherIcon(Weather.icon))

@@ -37,7 +37,11 @@ private val TILE_ORDERS = listOf("A-Z" to SORT_AZ, "Most recent" to SORT_RECENT,
 private val GESTURES = listOf("Swipe Up" to "up", "Swipe Down" to "down", "Swipe Left" to "left", "Swipe Right" to "right", "Long Press" to "long")
 // Left and right turn the pages there, so only these two are free.
 private val TILE_GESTURES = listOf("Swipe Up" to "tileUp", "Swipe Down" to "tileDown")
-private val TAPS = listOf("Time" to "clock", "Date" to "date")
+private val TAPS = listOf(
+    "Weather" to "weather",
+    "Time" to "clock",
+    "Date" to "date",
+)
 
 @Composable
 fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () -> Unit, askPhone: () -> Unit) {
@@ -45,9 +49,11 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
     val s = Store.settings
     val system: (String) -> Unit = { context.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     /** A page of rows that each choose what something opens. */
+    /** A target's app; the weather row falls back to Mudita's Weather app, as the home screen does. */
+    fun shown(key: String) = s.target(key).ifEmpty { if (key == "weather") WEATHER_APP else "" }
     @Composable
     fun targets(title: String, rows: List<Pair<String, String>>) = Screen(title, pop) {
-        for ((label, key) in rows) NavRow(label, Apps.targetLabel(s.target(key))) { push(Page.Pick(label, key)) }
+        for ((label, key) in rows) NavRow(label, Apps.targetLabel(shown(key))) { push(Page.Pick(label, key)) }
     }
     when (page) {
         Page.Settings -> Screen("Home Screen Settings", pop) {
@@ -119,7 +125,7 @@ fun SettingsPage(page: Page, resumeCount: Long, push: (Page) -> Unit, pop: () ->
         Page.TileGestures -> targets("App Tiles Gestures", TILE_GESTURES)
         Page.TapActions -> targets("Tap Actions", TAPS)
         is Page.Pick -> Screen(page.title, pop) {
-            val selected = s.target(page.key)
+            val selected = shown(page.key)
             ScrollColumn {
                 item { RadioRow("None", selected.isEmpty()) { Store.setTarget(page.key, "") } }
                 item { SectionHeader("Use to open") }
